@@ -1,0 +1,18 @@
+{
+  "name": "chat-panel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt generate",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@nuxt/ui": "^4.0.0",
+    "nuxt": "^4.0.0",
+    "vue": "^3.5.0",
+    "tailwindcss": "^4.1.0"
+  }
+}
