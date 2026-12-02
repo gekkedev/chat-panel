@@ -2,11 +2,13 @@
 
 A minimalistic LLM chat panel using OpenRouter APIs.
 
+Use Node.js 24.15 or a newer 24.x release and pnpm 11.25.0.
+
 ```sh
-npm ci
-npm run dev
-npm test
-npm run build
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm test
+pnpm build
 ```
 
 In the GitHub repository, select **GitHub Actions** under **Settings → Pages → Source**. The Pages workflow builds and publishes the contents of `.output/public` on pushes to `main` or when run manually.
