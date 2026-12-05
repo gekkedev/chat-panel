@@ -238,8 +238,8 @@ async function complete(operation, index) {
       </header>
 
       <div class="flex flex-wrap items-center gap-2 border-y border-default py-2">
-        <UInput v-model="tokenInput" aria-label="OpenRouter token" type="password" placeholder="OpenRouter token" autocomplete="off" />
-        <select v-model="preferences.model" aria-label="Model" class="min-w-0 max-w-full rounded border border-default bg-default p-1.5 text-sm sm:max-w-96">
+        <UInput v-model="tokenInput" aria-label="OpenRouter token" type="password" placeholder="OpenRouter token" autocomplete="off" class="w-full sm:w-auto" />
+        <select v-model="preferences.model" aria-label="Model" class="w-full min-w-0 rounded border border-default bg-default p-1.5 text-sm sm:w-auto sm:max-w-96">
           <option value="" disabled>{{ models.length ? 'Select model' : 'No models available' }}</option>
           <option v-if="preferences.model && !selectedModel" :value="preferences.model" disabled>Select model</option>
           <option v-for="model in models" :key="model.id" :value="model.id">{{ model.name }} · {{ rateLabel(model) }}</option>
@@ -250,20 +250,20 @@ async function complete(operation, index) {
         </label>
       </div>
 
-      <p v-if="catalogError || budgetError || error" role="alert" class="text-sm text-error">
+      <p v-if="catalogError || budgetError || error" role="alert" class="wrap-anywhere text-sm text-error">
         {{ [catalogError, budgetError, error].filter(Boolean).join(' · ') }}
       </p>
 
-      <main class="grid gap-3 md:grid-cols-[12rem_minmax(0,1fr)]">
-        <aside class="space-y-1" aria-label="Chats">
-          <UButton size="sm" aria-label="New chat" @click="newChat">
+      <main class="grid grid-cols-1 gap-3 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <aside class="flex min-w-0 items-start gap-1 md:block md:space-y-1" aria-label="Chats">
+          <UButton size="sm" class="shrink-0" aria-label="New chat" @click="newChat">
             <span
               aria-hidden="true"
               class="relative h-4 w-[7px] before:absolute before:inset-x-0 before:top-1/2 before:h-px before:-translate-y-1/2 before:bg-current after:absolute after:top-1/2 after:left-1/2 after:h-[7px] after:w-px after:-translate-1/2 after:bg-current"
             />
           </UButton>
-          <ul class="max-h-36 overflow-auto md:max-h-[70vh]">
-            <li v-for="entry in workspace.list" :key="entry.id">
+          <ul class="flex min-w-0 gap-1 overflow-x-auto md:block md:max-h-[70vh] md:overflow-y-auto">
+            <li v-for="entry in workspace.list" :key="entry.id" class="max-w-48 shrink-0">
               <button
                 type="button" class="w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-muted"
                 :class="{ 'bg-elevated font-medium': entry.id === workspace.selected }"
@@ -276,7 +276,7 @@ async function complete(operation, index) {
 
         <section v-if="chat" class="flex min-w-0 flex-col gap-2">
           <form v-if="rename" class="flex gap-1" @submit.prevent="renameChat">
-            <UInput v-model="name" aria-label="Chat name" />
+            <UInput v-model="name" aria-label="Chat name" class="min-w-0 max-sm:flex-1" />
             <UButton type="submit" label="Save" />
             <UButton variant="ghost" label="Cancel" @click="rename = false" />
           </form>
@@ -300,7 +300,7 @@ async function complete(operation, index) {
               class="max-w-[95%] rounded border border-default p-2 text-sm sm:max-w-[85%]"
               :class="message.role === 'user' ? 'self-end bg-elevated' : 'self-start'"
             >
-              <div class="mb-1 text-xs text-muted">
+              <div class="mb-1 wrap-anywhere text-xs text-muted">
                 {{ message.role === 'user' ? 'You' : [message.model || 'Assistant', message.provider, message.cost == null ? 'Cost unavailable' : number.format(message.cost * 100) + '¢'].filter(Boolean).join(' · ') }}
               </div>
               <form v-if="editIndex === index" class="space-y-1" @submit.prevent="complete('edit', index)">
@@ -310,7 +310,7 @@ async function complete(operation, index) {
               </form>
               <template v-else>
                 <p class="whitespace-pre-wrap wrap-anywhere">{{ message.content }}</p>
-                <div class="mt-1 flex gap-1">
+                <div class="mt-1 flex flex-wrap gap-1">
                   <UButton size="xs" variant="ghost" label="Copy" @click="copy(message.content)" />
                   <UButton v-if="message.role === 'user'" size="xs" variant="ghost" label="Edit" :disabled="!!busy" @click="editIndex = index; editText = message.content" />
                   <UButton v-else size="xs" variant="ghost" label="Regenerate" :disabled="!canSend" @click="complete('retry', index)" />
@@ -321,7 +321,7 @@ async function complete(operation, index) {
           </ol>
 
           <form class="flex items-end gap-2" @submit.prevent="complete('send')">
-            <UTextarea v-model="chat.draft" aria-label="Message" placeholder="Message" class="flex-1" autoresize :maxrows="8" />
+            <UTextarea v-model="chat.draft" aria-label="Message" placeholder="Message" class="min-w-0 flex-1" autoresize :maxrows="8" />
             <UButton type="submit" square aria-label="Send message" title="Send message" :disabled="!canSend || !chat.draft.trim()">
               <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2" />
