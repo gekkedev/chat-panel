@@ -76,8 +76,8 @@ const chinaPublishers = new Set([
 ])
 
 // ponytail: OpenRouter's global catalog has no inference-country field. Restrict
-// CCP requests to known providers and use a cacheable publisher list for models.
-const ccpProviders = [
+// requests to known providers and use a cacheable publisher list for models.
+const allowedProviders = [
   'amazon-bedrock', 'anthropic', 'azure', 'baseten', 'cerebras', 'deepinfra',
   'fireworks', 'google-ai-studio', 'groq', 'mistral', 'nvidia', 'openai', 'together'
 ]
@@ -85,23 +85,22 @@ const ccpProviders = [
 const autoRouters = new Set(['openrouter/auto', 'openrouter/auto-code'])
 export const isRouter = id => id === 'openrouter/free' || autoRouters.has(id)
 
-export function isBlocked(model, { musk, ccp }) {
+export function isBlocked(model) {
   const id = model.id.toLowerCase()
-  return (musk && (/^(x-ai|xai)\//.test(id) || /\bgrok\b/i.test(model.name ?? ''))) ||
-    (ccp && chinaPublishers.has(id.split('/')[0]))
+  return /^(x-ai|xai)\//.test(id) || /\bgrok\b/i.test(model.name ?? '') ||
+    chinaPublishers.has(id.split('/')[0])
 }
 
-export function routing(model, catalog, preferences) {
-  const { musk, ccp } = preferences
-  const options = ccp ? { provider: { only: ccpProviders } } : {}
-  if ((!musk && !ccp) || !isRouter(model)) return { model, ...options }
+export function routing(model, catalog) {
+  const options = { provider: { only: allowedProviders } }
+  if (!isRouter(model)) return { model, ...options }
   if (autoRouters.has(model)) {
-    const excluded_models = catalog.filter(entry => isBlocked(entry, preferences)).map(entry => entry.id)
+    const excluded_models = catalog.filter(isBlocked).map(entry => entry.id)
     return { model, ...options, plugins: [{ id: 'auto-router', excluded_models }] }
   }
   // The free router exposes no publisher filter. Use eligible free fallbacks.
   const free = catalog.filter(entry =>
-    entry.id.endsWith(':free') && !isBlocked(entry, preferences)
+    entry.id.endsWith(':free') && !isBlocked(entry)
   ).slice(0, 3).map(entry => entry.id)
   if (!free.length) throw new Error('No eligible free models.')
   return { models: free, ...options }

@@ -9,13 +9,15 @@ test('model filters apply to routed requests', () => {
     { id: 'google/example:free' },
     { id: 'openai/example:free' }
   ]
-  const preferences = { musk: true, ccp: true }
-  const auto = routing('openrouter/auto', catalog, preferences)
+  const auto = routing('openrouter/auto', catalog)
   assert.deepEqual(auto.plugins[0].excluded_models, ['x-ai/grok:free', 'deepseek/example:free'])
   assert.ok(auto.provider.only.includes('google-ai-studio'))
-  const free = routing('openrouter/free', catalog, preferences)
+  const free = routing('openrouter/free', catalog)
   assert.deepEqual(free.models, ['google/example:free', 'openai/example:free'])
-  assert.deepEqual(routing('openrouter/free', catalog, {}), { model: 'openrouter/free' })
+  assert.deepEqual(free.provider, auto.provider)
+  assert.deepEqual(routing('google/example:free', catalog), {
+    model: 'google/example:free', provider: auto.provider
+  })
 })
 
 test('prices, actual costs and Retry-After preserve zero and unknown values', () => {

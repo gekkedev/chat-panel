@@ -1,10 +1,8 @@
 <script setup>
 import { bill, isBlocked, isRouter, locked, metadata, prices, read, request, routing, write } from './utils/openrouter.js'
 
-const preferences = reactive({
-  token: '', model: '', musk: true, ccp: true, incognito: false,
-  ...read('preferences', {})
-})
+const { token = '', model = '', incognito = false } = read('preferences', {})
+const preferences = reactive({ token, model, incognito })
 const tokenInput = ref(preferences.token)
 const saved = ref(read('chats', { selected: '', list: [] }))
 const privateChats = ref({ selected: '', list: [] })
@@ -50,7 +48,7 @@ watch(chat, () => {
 
 const models = computed(() => catalog.value
   .filter(model => !/\(batch\)$/i.test(model.name))
-  .filter(model => !isBlocked(model, preferences))
+  .filter(model => !isBlocked(model))
   .map(model => ({ ...model, rates: prices(model) }))
   .sort((a, b) => {
     const router = Number(isRouter(b.id)) - Number(isRouter(a.id))
@@ -193,7 +191,7 @@ async function complete(operation, index) {
   error.value = ''
   try {
     const result = await request('/chat/completions', token, {
-      ...routing(selectedModel.value.id, catalog.value, preferences),
+      ...routing(selectedModel.value.id, catalog.value),
       messages: history.map(({ role, content }) => ({ role, content })),
       usage: { include: true }
     })
@@ -247,8 +245,6 @@ async function complete(operation, index) {
           <option v-for="model in models" :key="model.id" :value="model.id">{{ model.name }} · {{ rateLabel(model) }}</option>
         </select>
         <span class="text-sm text-muted">{{ number.format(models.length) }} {{ models.length === 1 ? 'model' : 'models' }}</span>
-        <label class="inline-flex items-center gap-1 text-sm"><input v-model="preferences.musk" type="checkbox"> Musk</label>
-        <label class="inline-flex items-center gap-1 text-sm"><input v-model="preferences.ccp" type="checkbox"> CCP</label>
         <label class="inline-flex items-center gap-1 text-sm">
           <input type="checkbox" :checked="preferences.incognito" :disabled="!!busy" @change="toggleIncognito($event.target.checked)"> Incognito
         </label>
@@ -334,6 +330,9 @@ async function complete(operation, index) {
           </form>
         </section>
       </main>
+      <footer class="border-t border-default pt-2 text-xs text-muted">
+        We filter out models that are incompatible with this text chat or that deliberately produce propaganda or misinformation.
+      </footer>
     </div>
   </UApp>
 </template>
