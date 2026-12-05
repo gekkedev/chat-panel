@@ -22,11 +22,25 @@ const editText = ref('')
 const rename = ref(false)
 const name = ref('')
 let timer
+let keyRefreshTimer
 let keyVersion = 0
 let catalogPending = false
 let budgetPending = false
 
 watch(preferences, () => persist('preferences', preferences), { flush: 'sync' })
+watch(tokenInput, input => {
+  const token = input.trim()
+  if (token === preferences.token) return
+  preferences.token = token
+  budget.value = null
+  budgetError.value = ''
+  keyVersion++
+  clearTimeout(keyRefreshTimer)
+  keyRefreshTimer = setTimeout(() => {
+    keyRefreshTimer = undefined
+    void refreshBudget()
+  }, 500)
+})
 watch(saved, () => persist('chats', saved.value), { deep: true, flush: 'sync' })
 watch(chat, () => {
   editIndex.value = -1
@@ -79,16 +93,6 @@ function renameChat() {
   rename.value = false
 }
 
-function saveToken() {
-  const token = tokenInput.value.trim()
-  if (token === preferences.token) return
-  preferences.token = token
-  budget.value = null
-  budgetError.value = ''
-  keyVersion++
-  void refreshBudget()
-}
-
 async function refreshCatalog() {
   if (catalogPending) return
   catalogPending = true
@@ -113,7 +117,7 @@ async function refreshCatalog() {
 }
 
 async function refreshBudget() {
-  if (budgetPending || !preferences.token) return
+  if (keyRefreshTimer || budgetPending || !preferences.token) return
   budgetPending = true
   const token = preferences.token
   const version = keyVersion
@@ -157,6 +161,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   clearInterval(timer)
+  clearTimeout(keyRefreshTimer)
   window.removeEventListener('focus', refresh)
   window.removeEventListener('storage', syncTotals)
 })
@@ -235,10 +240,7 @@ async function complete(operation, index) {
       </header>
 
       <div class="flex flex-wrap items-center gap-2 border-y border-default py-2">
-        <form class="flex gap-1" @submit.prevent="saveToken">
-          <UInput v-model="tokenInput" aria-label="OpenRouter token" type="password" placeholder="OpenRouter token" autocomplete="off" />
-          <UButton type="submit" :disabled="tokenInput.trim() === preferences.token" label="Save key" />
-        </form>
+        <UInput v-model="tokenInput" aria-label="OpenRouter token" type="password" placeholder="OpenRouter token" autocomplete="off" />
         <select v-model="preferences.model" aria-label="Model" class="min-w-0 max-w-full rounded border border-default bg-default p-1.5 text-sm sm:max-w-96">
           <option value="" disabled>{{ models.length ? 'Select model' : 'No models available' }}</option>
           <option v-if="preferences.model && !selectedModel" :value="preferences.model" disabled>Select model</option>
@@ -258,7 +260,12 @@ async function complete(operation, index) {
 
       <main class="grid gap-3 md:grid-cols-[12rem_minmax(0,1fr)]">
         <aside class="space-y-1" aria-label="Chats">
-          <UButton size="sm" label="New chat" @click="newChat" />
+          <UButton size="sm" aria-label="New chat" @click="newChat">
+            <span
+              aria-hidden="true"
+              class="relative h-4 w-[7px] before:absolute before:inset-x-0 before:top-1/2 before:h-px before:-translate-y-1/2 before:bg-current after:absolute after:top-1/2 after:left-1/2 after:h-[7px] after:w-px after:-translate-1/2 after:bg-current"
+            />
+          </UButton>
           <ul class="max-h-36 overflow-auto md:max-h-[70vh]">
             <li v-for="entry in workspace.list" :key="entry.id">
               <button
@@ -279,8 +286,16 @@ async function complete(operation, index) {
           </form>
           <div v-else class="flex items-center gap-1 border-b border-default pb-1">
             <h2 class="mr-auto min-w-0 truncate text-sm font-medium">{{ chat.title }}</h2>
-            <UButton size="xs" variant="ghost" label="Rename" @click="name = chat.title; rename = true" />
-            <UButton size="xs" variant="ghost" color="error" label="Delete" :disabled="busy === chat.id" @click="removeChat" />
+            <UButton size="xs" variant="ghost" square aria-label="Rename chat" title="Rename chat" @click="name = chat.title; rename = true">
+              <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 15.2 4 20Z" />
+              </svg>
+            </UButton>
+            <UButton size="xs" variant="ghost" color="error" square aria-label="Delete chat" title="Delete chat" :disabled="busy === chat.id" @click="removeChat">
+              <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6" />
+              </svg>
+            </UButton>
           </div>
 
           <ol class="flex min-h-48 flex-col gap-2" aria-label="Messages">
@@ -311,7 +326,11 @@ async function complete(operation, index) {
 
           <form class="flex items-end gap-2" @submit.prevent="complete('send')">
             <UTextarea v-model="chat.draft" aria-label="Message" placeholder="Message" class="flex-1" autoresize :maxrows="8" />
-            <UButton type="submit" label="Send" :disabled="!canSend || !chat.draft.trim()" />
+            <UButton type="submit" square aria-label="Send message" title="Send message" :disabled="!canSend || !chat.draft.trim()">
+              <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2" />
+              </svg>
+            </UButton>
           </form>
         </section>
       </main>
