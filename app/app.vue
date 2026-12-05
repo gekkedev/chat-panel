@@ -10,7 +10,7 @@ const saved = ref(read('chats', { selected: '', list: [] }))
 const privateChats = ref({ selected: '', list: [] })
 const workspace = computed(() => preferences.incognito ? privateChats.value : saved.value)
 const chat = computed(() => workspace.value.list.find(entry => entry.id === workspace.value.selected))
-const catalog = ref(read('catalog', null)?.data ?? [])
+const catalog = ref(read('text-catalog', null)?.data ?? [])
 const budget = ref(null)
 const totals = ref(read('totals', { cost: 0, tokens: 0 }))
 const busy = ref('')
@@ -35,6 +35,7 @@ watch(chat, () => {
 })
 
 const models = computed(() => catalog.value
+  .filter(model => !/\(batch\)$/i.test(model.name))
   .filter(model => !isBlocked(model, preferences))
   .map(model => ({ ...model, rates: prices(model) }))
   .sort((a, b) => {
@@ -92,9 +93,14 @@ async function refreshCatalog() {
   if (catalogPending) return
   catalogPending = true
   try {
-    const { data } = await metadata('catalog', async () => {
+    const { data } = await metadata('text-catalog', async () => {
       const { data } = await request('/models?output_modalities=text&input_modalities=text')
-      return data.filter(model => model.architecture?.input_modalities?.includes('text'))
+      // OpenRouter's text filter also matches models that return text alongside audio or images.
+      return data.filter(({ architecture }) =>
+        architecture?.input_modalities?.includes('text') &&
+        architecture.output_modalities?.length === 1 &&
+        architecture.output_modalities[0] === 'text'
+      )
         .map(({ id, name, pricing }) => ({ id, name, pricing }))
     })
     catalog.value = data
@@ -238,6 +244,7 @@ async function complete(operation, index) {
           <option v-if="preferences.model && !selectedModel" :value="preferences.model" disabled>Select model</option>
           <option v-for="model in models" :key="model.id" :value="model.id">{{ model.name }} · {{ rateLabel(model) }}</option>
         </select>
+        <span class="text-sm text-muted">{{ number.format(models.length) }} {{ models.length === 1 ? 'model' : 'models' }}</span>
         <label class="inline-flex items-center gap-1 text-sm"><input v-model="preferences.musk" type="checkbox"> Musk</label>
         <label class="inline-flex items-center gap-1 text-sm"><input v-model="preferences.ccp" type="checkbox"> CCP</label>
         <label class="inline-flex items-center gap-1 text-sm">
